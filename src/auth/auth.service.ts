@@ -34,7 +34,7 @@ export class AuthService {
     );
 
     return {
-      message: 'Registration successful.',
+      message: 'User registered successfully.',
       user: {
         id: newUser.id,
         username: newUser.username,
@@ -47,7 +47,8 @@ export class AuthService {
   async validateUser(username: string, password: string) {
     const cleanUsername = username.trim();
 
-    const user = await this.usersService.findByUsername(cleanUsername);
+    const user =
+      await this.usersService.findByUsername(cleanUsername);
 
     if (!user) {
       throw new UnauthorizedException(

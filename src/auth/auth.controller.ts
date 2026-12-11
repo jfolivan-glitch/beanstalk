@@ -45,7 +45,7 @@ export class AuthController {
 
     if (body.password.length < 6) {
       throw new BadRequestException(
-        'Password must contain at least 6 characters.',
+        'Password must be at least 6 characters.',
       );
     }
 
