@@ -7,7 +7,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // API PREFIX
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', {
+    exclude: ['/'],
+  });
 
   // GLOBAL VALIDATION
   app.useGlobalPipes(
@@ -24,11 +26,11 @@ async function bootstrap() {
   // START SERVER
   const port = process.env.PORT || 3000;
 
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 
   console.log('BEANSTALK BACKEND IS RUNNING!');
-  console.log(`SERVER: http://localhost:${port}`);
-  console.log(`API: http://localhost:${port}/api`);
+  console.log(`SERVER PORT: ${port}`);
+  console.log(`API: /api`);
 }
 
 bootstrap();
