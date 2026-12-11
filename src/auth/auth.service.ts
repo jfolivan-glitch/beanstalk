@@ -12,26 +12,29 @@ import * as bcrypt from 'bcryptjs';
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
-    private jwtService: JwtService,
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
   ) {}
 
   // REGISTER
   async register(username: string, password: string) {
+    const cleanUsername = username.trim();
+
     const existingUser =
-      await this.usersService.findByUsername(username);
+      await this.usersService.findByUsername(cleanUsername);
 
     if (existingUser) {
-      throw new ConflictException('Username already exists');
+      throw new ConflictException('Username already exists.');
     }
 
     const newUser = await this.usersService.createUser(
-      username,
+      cleanUsername,
       password,
+      'customer',
     );
 
     return {
-      message: 'User registered successfully',
+      message: 'Registration successful.',
       user: {
         id: newUser.id,
         username: newUser.username,
@@ -42,11 +45,13 @@ export class AuthService {
 
   // VALIDATE USER
   async validateUser(username: string, password: string) {
-    const user = await this.usersService.findByUsername(username);
+    const cleanUsername = username.trim();
+
+    const user = await this.usersService.findByUsername(cleanUsername);
 
     if (!user) {
       throw new UnauthorizedException(
-        'Invalid username or password',
+        'Invalid username or password.',
       );
     }
 
@@ -57,7 +62,7 @@ export class AuthService {
 
     if (!passwordMatch) {
       throw new UnauthorizedException(
-        'Invalid username or password',
+        'Invalid username or password.',
       );
     }
 
@@ -81,9 +86,13 @@ export class AuthService {
     const accessToken = await this.jwtService.signAsync(payload);
 
     return {
-      message: 'Login successful',
+      message: 'Login successful.',
       access_token: accessToken,
-      user,
+      user: {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+      },
     };
   }
 }

@@ -1,20 +1,24 @@
 
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { RowDataPacket, OkPacket } from 'mysql2';
+import { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class UsersService {
-  constructor(private db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   private pool = () => this.db.getPool();
 
   // CREATE USER
-  async createUser(username: string, password: string, role = 'user') {
+  async createUser(
+    username: string,
+    password: string,
+    role = 'customer',
+  ) {
     const hashed = await bcrypt.hash(password, 10);
 
-    const [result] = await this.pool().execute<OkPacket>(
+    const [result] = await this.pool().execute<ResultSetHeader>(
       'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
       [username, hashed, role],
     );
@@ -29,11 +33,11 @@ export class UsersService {
   // FIND USER BY USERNAME
   async findByUsername(username: string) {
     const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT id, username, password, role, refresh_token FROM users WHERE username = ?',
+      'SELECT id, username, password, role FROM users WHERE username = ? LIMIT 1',
       [username],
     );
 
-    return rows[0];
+    return rows[0] || null;
   }
 
   // FIND USER BY ID
@@ -43,7 +47,7 @@ export class UsersService {
       [id],
     );
 
-    return rows[0];
+    return rows[0] || null;
   }
 
   // GET ALL USERS
@@ -98,15 +102,16 @@ export class UsersService {
 
   // DELETE USER
   async deleteUser(id: number) {
-    const [res] = await this.pool().execute(
+    const [result] = await this.pool().execute<ResultSetHeader>(
       'DELETE FROM users WHERE id = ?',
       [id],
     );
 
-    return (res as OkPacket).affectedRows > 0;
+    return result.affectedRows > 0;
   }
 
   // SAVE REFRESH TOKEN
+  // Requires a refresh_token column if this feature is used.
   async setRefreshToken(id: number, refreshToken: string | null) {
     await this.pool().execute(
       'UPDATE users SET refresh_token = ? WHERE id = ?',
@@ -121,6 +126,6 @@ export class UsersService {
       [refreshToken],
     );
 
-    return rows[0];
+    return rows[0] || null;
   }
 }
